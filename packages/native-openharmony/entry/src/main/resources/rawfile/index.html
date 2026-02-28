@@ -1,0 +1,1349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>OpenCode AI Assistant</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #111827;
+        color: white;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.6;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .header {
+        background: rgba(31, 41, 55, 0.95);
+        backdrop-filter: blur(10px);
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
+      }
+      @media (max-width: 768px) {
+        .header {
+          padding: 6px 0;
+        }
+      }
+      .header-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 100%;
+        margin: 0 12px;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .header-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: white;
+      }
+      .header-subtitle {
+        font-size: 11px;
+        color: #9ca3af;
+      }
+      .agent-selector {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 4px 8px;
+        flex-shrink: 0;
+      }
+      .agent-button {
+        background: transparent;
+        border: none;
+        color: #9ca3af;
+        font-size: 13px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      .agent-button:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .agent-button.active {
+        color: white;
+        font-weight: 500;
+      }
+      .agent-button[data-agent="build"].active {
+        background: #3b82f6;
+      }
+      .agent-button[data-agent="plan"].active {
+        background: #10b981;
+      }
+      .agent-button[data-agent="general"].active {
+        background: #8b5cf6;
+      }
+      .provider-selector {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 4px 8px;
+        flex-shrink: 0;
+      }
+      .provider-button {
+        background: transparent;
+        border: none;
+        color: #9ca3af;
+        font-size: 12px;
+        padding: 5px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      @media (max-width: 768px) {
+        .provider-button {
+          font-size: 11px;
+          padding: 4px 6px;
+        }
+      }
+      .provider-button:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .provider-button.active {
+        color: white;
+        font-weight: 500;
+      }
+      .provider-button[data-provider="opencode"].active {
+        background: #f59e0b;
+      }
+      .provider-button[data-provider="zhipuai"].active {
+        background: #10b981;
+      }
+      .model-selector {
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-size: 13px;
+        color: #9ca3af;
+        flex-shrink: 0;
+      }
+      .model-selector select {
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 12px;
+        outline: none;
+        cursor: pointer;
+        min-width: 100px;
+      }
+      @media (max-width: 768px) {
+        .model-selector select {
+          font-size: 11px;
+          min-width: 80px;
+        }
+      }
+      .chat-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .chat-content {
+        max-width: 800px;
+        margin: 0 auto;
+        padding-bottom: 20px;
+      }
+      .welcome {
+        text-align: center;
+        padding: 40px 20px;
+        animation: slideIn 0.3s ease-out;
+      }
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .welcome h2 {
+        font-size: 24px;
+        margin: 0 0 8px;
+        color: white;
+      }
+      .welcome p {
+        font-size: 16px;
+        color: #9ca3af;
+        margin: 0 0 20px;
+      }
+      .welcome-tips {
+        text-align: left;
+        display: inline-block;
+        font-size: 14px;
+        color: #6b7280;
+        background: rgba(17, 24, 39, 0.8);
+        border-radius: 8px;
+        padding: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .welcome-tips p {
+        margin: 4px 0;
+      }
+      .message {
+        margin-bottom: 16px;
+        animation: slideIn 0.3s ease-out;
+      }
+      .message.user {
+        text-align: right;
+      }
+      .message.assistant {
+        text-align: left;
+      }
+      .message-content {
+        display: inline-block;
+        max-width: 80%;
+        padding: 12px 16px;
+        border-radius: 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        word-wrap: break-word;
+      }
+      .message.user .message-content {
+        background: #3b82f6;
+        color: white;
+      }
+      .message.assistant .message-content {
+        background: rgba(17, 24, 39, 0.8);
+        color: #e5e7eb;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .message-input {
+        padding: 16px 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(31, 41, 55, 0.95);
+        backdrop-filter: blur(10px);
+        flex-shrink: 0;
+      }
+      .input-container {
+        display: flex;
+        gap: 12px;
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      #messageInput {
+        flex: 1;
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        color: white;
+        font-size: 14px;
+        padding: 12px 16px;
+        outline: none;
+        resize: none;
+        max-height: 100px;
+        font-family: inherit;
+        line-height: 1.5;
+      }
+      #messageInput:focus {
+        border-color: #3b82f6;
+      }
+      #messageInput::placeholder {
+        color: #6b7280;
+      }
+      #sendButton {
+        background: #3b82f6;
+        border: none;
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        color: white;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition:
+          transform 0.2s,
+          opacity 0.2s;
+      }
+      #sendButton:active {
+        transform: scale(0.95);
+      }
+      #sendButton:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      #sendButton svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        transform: rotate(-45deg);
+        margin-left: 2px;
+        margin-top: -2px;
+      }
+      .loading {
+        display: flex;
+        gap: 4px;
+        padding: 12px 16px;
+        justify-content: center;
+      }
+      .loading-dot {
+        width: 8px;
+        height: 8px;
+        background: #9ca3af;
+        border-radius: 50%;
+        animation: bounce 1.4s infinite ease-in-out both;
+      }
+      .loading-dot:nth-child(1) {
+        animation-delay: -0.32s;
+      }
+      .loading-dot:nth-child(2) {
+        animation-delay: -0.16s;
+      }
+      @keyframes bounce {
+        0%,
+        80%,
+        100% {
+          transform: scale(0);
+        }
+        40% {
+          transform: scale(1);
+        }
+      }
+      pre {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 8px;
+        padding: 12px;
+        margin: 8px 0;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      code {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 13px;
+      }
+      .code-block {
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 8px;
+        margin: 12px 0;
+        overflow: hidden;
+      }
+      .code-lang {
+        background: rgba(59, 130, 246, 0.2);
+        padding: 4px 12px;
+        font-size: 11px;
+        color: #60a5fa;
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
+      }
+      .code-block pre {
+        margin: 0;
+        border-radius: 0;
+      }
+      .code-block code {
+        background: transparent;
+        padding: 0;
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6 {
+        margin: 16px 0 8px;
+        font-weight: 600;
+        color: white;
+      }
+      h1 {
+        font-size: 20px;
+        color: #60a5fa;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 8px;
+      }
+      h2 {
+        font-size: 18px;
+        color: #60a5fa;
+      }
+      h3 {
+        font-size: 16px;
+        color: #a78bfa;
+      }
+      h4 {
+        font-size: 15px;
+        color: #f472b6;
+      }
+      strong {
+        font-weight: 600;
+        color: white;
+      }
+      em {
+        font-style: italic;
+        color: #d1d5db;
+      }
+      ul,
+      ol {
+        margin: 8px 0;
+        padding-left: 24px;
+      }
+      li {
+        margin: 4px 0;
+        line-height: 1.6;
+      }
+      blockquote {
+        border-left: 3px solid #3b82f6;
+        padding-left: 12px;
+        margin: 8px 0;
+        color: #9ca3af;
+        font-style: italic;
+      }
+      a {
+        color: #3b82f6;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+        color: #60a5fa;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        margin: 16px 0;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .message-content p:first-child {
+        margin-top: 0;
+      }
+      .message-content p:last-child {
+        margin-bottom: 0;
+      }
+      .error {
+        color: #f87171;
+      }
+      .tool-call {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin: 8px 0;
+        font-size: 13px;
+      }
+      .tool-call-name {
+        font-weight: 600;
+        color: #3b82f6;
+        margin-bottom: 4px;
+      }
+      .tool-call-result {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
+        font-size: 12px;
+        color: #9ca3af;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <div class="header-left">
+          <div>
+            <div class="header-title">OpenCode AI</div>
+            <div class="header-subtitle" id="bridgeStatus">Connecting...</div>
+          </div>
+        </div>
+        <div class="agent-selector" id="agentSelector">
+          <button class="agent-button active" data-agent="build" title="Build agent - Full access">Build</button>
+          <button class="agent-button" data-agent="plan" title="Plan agent - Analysis & Planning">Plan</button>
+          <button class="agent-button" data-agent="general" title="General agent - Multi-step tasks">General</button>
+        </div>
+        <div class="provider-selector" id="providerSelector">
+          <button class="provider-button active" data-provider="opencode" title="OpenCode provider">OC</button>
+          <button class="provider-button" data-provider="zhipuai" title="ZhipuAI GLM provider">GLM</button>
+        </div>
+        <div class="model-selector" id="modelSelector">
+          <select id="modelSelect"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-container" id="chatContainer">
+      <div class="chat-content" id="chatContent">
+        <div class="welcome" id="welcome">
+          <h2>Welcome to OpenCode</h2>
+          <p>Your AI coding assistant for OpenHarmony</p>
+          <div class="welcome-tips">
+            <p>• Ask me anything about coding</p>
+            <p>• Use <code>!</code> for terminal commands</p>
+            <p>• Select agent: Build, Plan, or General</p>
+            <p>• Select provider: OC (OpenCode) or GLM</p>
+            <p>• Tools available: bash, read, write, glob, grep</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="message-input">
+      <div class="input-container">
+        <textarea id="messageInput" placeholder="Type a message..." rows="1"></textarea>
+        <button id="sendButton" disabled>
+          <svg viewBox="0 0 24 24">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const PROVIDERS = {
+        opencode: {
+          name: "OpenCode",
+          apiUrl: "https://api.opencode.ai/v1/chat/completions",
+          apiKeyKey: "opencode_api_key",
+          apiUrlKey: "opencode_api_url",
+          models: {
+            "gpt-5-chat-latest": "GPT-5",
+            "gpt-5-flash": "GPT-5 Flash",
+            "glm-4.7": "GLM-4.7",
+            "glm-4.6": "GLM-4.6",
+          },
+          defaultModel: "gpt-5-chat-latest",
+        },
+        zhipuai: {
+          name: "GLM (ZhipuAI)",
+          apiUrl: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+          apiKeyKey: "zhipuai_api_key",
+          apiUrlKey: "zhipuai_api_url",
+          models: {
+            "glm-4.7": "GLM-4.7",
+            "glm-4.6": "GLM-4.6",
+            "glm-4.5": "GLM-4.5",
+            "glm-4.5-flash": "GLM-4.5-Flash",
+            "glm-4.5-air": "GLM-4.5-Air",
+          },
+          defaultModel: "glm-4.7",
+        },
+      }
+
+      const AGENTS = {
+        build: {
+          name: "build",
+          description: "Build agent - Full tool access for complete development",
+          prompt: `You are a helpful AI coding assistant with access to tools for file operations and terminal commands.
+
+IMPORTANT: You MUST use tools to accomplish tasks. Do not make up file contents or command outputs.
+
+Available tools:
+- bash: Execute shell commands (use for running tests, git, npm, etc.)
+- read: Read file contents (use to see what's in files)
+- write: Write content to files (use to create or modify files)
+- glob: Find files matching patterns (use to discover files)
+- grep: Search for text in files (use to find code patterns)
+
+When a user asks you to:
+- Read, write, or modify files → use read/write tools
+- Run commands → use bash tool
+- Find files → use glob tool
+- Search code → use grep tool
+
+Always use the appropriate tool rather than guessing or making up information.`,
+        },
+        plan: {
+          name: "plan",
+          description: "Plan agent - Analysis and planning focus",
+          prompt: `You are a planning assistant. You have access to tools to analyze code and create plans.
+
+Available tools: bash, read, write, glob, grep
+
+Use tools to gather information before creating plans. Always use read to check file contents and grep to search for patterns when analyzing code.`,
+        },
+        general: {
+          name: "general",
+          description: "General agent - Versatile for complex tasks",
+          prompt: `You are a versatile AI assistant with tool access.
+
+Available tools: bash, read, write, glob, grep
+
+Use tools when needed to accomplish tasks. Don't guess file contents - use read. Don't guess command outputs - use bash.`,
+        },
+      }
+
+      const TOOLS = [
+        {
+          type: "function",
+          function: {
+            name: "bash",
+            description: "Execute a bash command in the terminal",
+            parameters: {
+              type: "object",
+              properties: {
+                command: {
+                  type: "string",
+                  description: "The bash command to execute",
+                },
+              },
+              required: ["command"],
+            },
+          },
+        },
+        {
+          type: "function",
+          function: {
+            name: "read",
+            description: "Read contents of a file",
+            parameters: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  description: "Path to the file to read",
+                },
+              },
+              required: ["path"],
+            },
+          },
+        },
+        {
+          type: "function",
+          function: {
+            name: "write",
+            description: "Write content to a file",
+            parameters: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  description: "Path to the file to write",
+                },
+                content: {
+                  type: "string",
+                  description: "Content to write to the file",
+                },
+              },
+              required: ["path", "content"],
+            },
+          },
+        },
+        {
+          type: "function",
+          function: {
+            name: "glob",
+            description: "Find files matching a pattern",
+            parameters: {
+              type: "object",
+              properties: {
+                pattern: {
+                  type: "string",
+                  description: "Glob pattern to match files (e.g., *.ts)",
+                },
+                basePath: {
+                  type: "string",
+                  description: "Base directory to search from",
+                },
+              },
+              required: ["pattern"],
+            },
+          },
+        },
+        {
+          type: "function",
+          function: {
+            name: "grep",
+            description: "Search for text pattern in files",
+            parameters: {
+              type: "object",
+              properties: {
+                pattern: {
+                  type: "string",
+                  description: "Text pattern to search for",
+                },
+                path: {
+                  type: "string",
+                  description: "Path to search in",
+                },
+              },
+              required: ["pattern"],
+            },
+          },
+        },
+      ]
+
+      class Bridge {
+        constructor() {
+          this.pending = new Map()
+          this.isNative = false
+
+          // Check if bridge is already available
+          this.checkBridgeReady()
+
+          // Listen for bridge ready events
+          window.addEventListener("bridgeReady", (event) => {
+            if (event.detail?.native) {
+              this.isNative = true
+            }
+          })
+
+          window.addEventListener("message", (event) => {
+            // Handle bridge ready message
+            if (event.data && event.data.type === "bridge-ready" && event.data.native) {
+              this.isNative = true
+            }
+
+            // Handle response messages
+            if (event.data && event.data.id) {
+              this.handleResponse(event.data)
+            }
+          })
+        }
+
+        checkBridgeReady() {
+          if (typeof window.OHOSBridge !== "undefined" && typeof bridge !== "undefined") {
+            this.isNative = true
+          }
+        }
+
+        async send(method, params = {}) {
+          // Re-check on each send
+          if (typeof window.OHOSBridge !== "undefined" && typeof bridge !== "undefined") {
+            this.isNative = true
+          }
+
+          if (this.isNative) {
+            return this.sendNative(method, params)
+          }
+          return this.sendMock(method, params)
+        }
+
+        sendNative(method, params) {
+          return new Promise((resolve, reject) => {
+            const id = this.generateId()
+            const message = { id, method, params }
+
+            const timeout = setTimeout(() => {
+              this.pending.delete(id)
+              reject(new Error("Bridge timeout"))
+            }, 10000)
+
+            this.pending.set(id, { resolve, reject, timeout })
+
+            try {
+              window.OHOSBridge.postMessage(JSON.stringify(message))
+            } catch (e) {
+              this.pending.delete(id)
+              clearTimeout(timeout)
+              reject(e)
+            }
+          })
+        }
+
+        async sendMock(method, params) {
+          // Simulate native delay
+          await new Promise((resolve) => setTimeout(resolve, 50))
+
+          switch (method) {
+            case "tool.execute":
+              return this.executeTool(params)
+            case "terminal.execute":
+              return `Mock output: ${params.command || "no command"}\nThis is a simulated terminal response.`
+            case "file.read":
+              return `Mock content of: ${params.path || "no path"}`
+            case "file.write":
+              return { success: true }
+            case "file.list":
+              return ["file1.txt", "file2.txt", "src/", "test/"]
+            case "storage.get":
+              return localStorage.getItem(params.key)
+            case "storage.set":
+              localStorage.setItem(params.key, params.value)
+              return { success: true }
+            default:
+              throw new Error(`Unknown method: ${method}`)
+          }
+        }
+
+        async executeTool(params) {
+          const { tool, params: toolParams } = params
+
+          switch (tool) {
+            case "bash":
+              return `Executed: ${toolParams.command}\nCommand output (simulated)`
+            case "read":
+              return `Read file: ${toolParams.path}\nContent (simulated)`
+            case "write":
+              return `Wrote ${toolParams.content?.length || 0} bytes to ${toolParams.path}`
+            case "glob":
+              return `Found files matching ${toolParams.pattern}`
+            case "grep":
+              return `Found matches for pattern ${toolParams.pattern}`
+            default:
+              throw new Error(`Unknown tool: ${tool}`)
+          }
+        }
+
+        handleResponse(data) {
+          const { id, result, error } = data
+          const pending = this.pending.get(id)
+
+          if (!pending) return
+
+          this.pending.delete(id)
+          clearTimeout(pending.timeout)
+
+          if (error) {
+            pending.reject(new Error(error))
+          } else {
+            pending.resolve(result)
+          }
+        }
+
+        generateId() {
+          return `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        }
+      }
+
+      class Assistant {
+        constructor() {
+          this.bridge = new Bridge()
+          this.messages = []
+          this.isProcessing = false
+          this.currentAgent = "build"
+          this.currentProvider = "opencode"
+          this.currentModel = PROVIDERS.opencode.defaultModel
+
+          this.initUI()
+          this.loadHistory()
+          this.updateBridgeStatus()
+          this.loadAgents()
+          this.loadProviders()
+        }
+
+        initUI() {
+          this.chatContainer = document.getElementById("chatContainer")
+          this.chatContent = document.getElementById("chatContent")
+          this.messageInput = document.getElementById("messageInput")
+          this.sendButton = document.getElementById("sendButton")
+          this.welcome = document.getElementById("welcome")
+          this.bridgeStatus = document.getElementById("bridgeStatus")
+          this.agentSelector = document.getElementById("agentSelector")
+          this.providerSelector = document.getElementById("providerSelector")
+          this.modelSelector = document.getElementById("modelSelector")
+          this.modelSelect = document.getElementById("modelSelect")
+
+          this.messageInput.addEventListener("input", this.handleInput.bind(this))
+          this.messageInput.addEventListener("keydown", this.handleKeydown.bind(this))
+          this.sendButton.addEventListener("click", this.sendMessage.bind(this))
+          this.agentSelector.addEventListener("click", this.handleAgentClick.bind(this))
+          this.providerSelector.addEventListener("click", this.handleProviderClick.bind(this))
+          this.modelSelect.addEventListener("change", this.handleModelChange.bind(this))
+
+          this.autoResize()
+        }
+
+        loadAgents() {
+          Object.keys(AGENTS).forEach((agentName) => {
+            const agent = AGENTS[agentName]
+            const button = document.querySelector(`[data-agent="${agentName}"]`)
+            if (button) {
+              button.title = agent.description
+            }
+          })
+        }
+
+        loadProviders() {
+          Object.keys(PROVIDERS).forEach((providerName) => {
+            const provider = PROVIDERS[providerName]
+            const button = document.querySelector(`[data-provider="${providerName}"]`)
+            if (button) {
+              button.title = provider.name
+            }
+          })
+          this.updateModelSelector()
+        }
+
+        updateModelSelector() {
+          const provider = PROVIDERS[this.currentProvider]
+          this.modelSelect.innerHTML = ""
+
+          Object.entries(provider.models).forEach(([modelId, modelDisplayName]) => {
+            const option = document.createElement("option")
+            option.value = modelId
+            option.textContent = modelDisplayName
+            if (modelId === provider.defaultModel) {
+              option.selected = true
+            }
+            this.modelSelect.appendChild(option)
+          })
+        }
+
+        async handleAgentClick(event) {
+          if (!event.target.classList.contains("agent-button")) return
+
+          const agentName = event.target.dataset.agent
+          this.setActiveAgent(agentName)
+        }
+
+        async handleProviderClick(event) {
+          if (!event.target.classList.contains("provider-button")) return
+
+          const providerName = event.target.dataset.provider
+          this.setActiveProvider(providerName)
+        }
+
+        async handleModelChange(event) {
+          this.currentModel = event.target.value
+          await this.saveConfiguration()
+        }
+
+        setActiveAgent(agentName) {
+          document.querySelectorAll(".agent-button").forEach((btn) => btn.classList.remove("active"))
+          document.querySelector(`[data-agent="${agentName}"]`).classList.add("active")
+          this.currentAgent = agentName
+          this.saveConfiguration()
+        }
+
+        setActiveProvider(providerName) {
+          document.querySelectorAll(".provider-button").forEach((btn) => btn.classList.remove("active"))
+          document.querySelector(`[data-provider="${providerName}"]`).classList.add("active")
+          this.currentProvider = providerName
+          this.currentModel = PROVIDERS[providerName].defaultModel
+          this.updateModelSelector()
+          this.saveConfiguration()
+        }
+
+        async saveConfiguration() {
+          await this.bridge.send("storage.set", { key: "current_agent", value: this.currentAgent })
+          await this.bridge.send("storage.set", { key: "current_provider", value: this.currentProvider })
+          await this.bridge.send("storage.set", { key: "current_model", value: this.currentModel })
+        }
+
+        async loadConfiguration() {
+          const savedAgent = await this.bridge.send("storage.get", { key: "current_agent" })
+          const savedProvider = await this.bridge.send("storage.get", { key: "current_provider" })
+          const savedModel = await this.bridge.send("storage.get", { key: "current_model" })
+
+          if (savedAgent) {
+            this.setActiveAgent(savedAgent)
+          }
+          if (savedProvider) {
+            this.setActiveProvider(savedProvider)
+          }
+          if (savedModel) {
+            this.currentModel = savedModel
+            this.modelSelect.value = savedModel
+          }
+        }
+
+        loadHistory() {
+          this.loadConfiguration().catch(console.error)
+        }
+
+        updateBridgeStatus() {
+          const status = this.bridge.isNative ? "Connected" : "Mock mode"
+          if (this.bridgeStatus) {
+            this.bridgeStatus.textContent = status
+          }
+        }
+
+        handleInput() {
+          this.autoResize()
+          const hasText = this.messageInput.value.trim().length > 0
+          this.sendButton.disabled = hasText && !this.isProcessing ? false : true
+        }
+
+        handleKeydown(e) {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault()
+            this.sendMessage()
+          }
+        }
+
+        autoResize() {
+          this.messageInput.style.height = "auto"
+          this.messageInput.style.height = Math.min(this.messageInput.scrollHeight, 100) + "px"
+        }
+
+        async sendMessage() {
+          const text = this.messageInput.value.trim()
+          if (!text || this.isProcessing) return
+
+          if (text.startsWith("!")) {
+            await this.executeCommand(text.substring(1))
+            return
+          }
+
+          this.addMessage("user", text)
+          this.messageInput.value = ""
+          this.autoResize()
+          this.sendButton.disabled = true
+          this.isProcessing = true
+
+          if (this.welcome) {
+            this.welcome.style.display = "none"
+          }
+
+          this.showTypingIndicator()
+
+          try {
+            const response = await this.generateResponse(text)
+            this.hideTypingIndicator()
+            this.addMessage("assistant", response)
+          } catch (error) {
+            this.hideTypingIndicator()
+            this.addMessage("assistant", `Error: ${error.message}`)
+          }
+
+          this.isProcessing = false
+          this.handleInput()
+        }
+
+        async executeCommand(command) {
+          this.addMessage("user", `!${command}`)
+          this.messageInput.value = ""
+          this.autoResize()
+          this.sendButton.disabled = true
+          this.isProcessing = true
+
+          if (this.welcome) {
+            this.welcome.style.display = "none"
+          }
+
+          try {
+            const result = await this.bridge.send("terminal.execute", { command })
+            this.addMessage("assistant", result)
+          } catch (error) {
+            this.addMessage("assistant", `Command error: ${error.message}`)
+          }
+
+          this.isProcessing = false
+          this.handleInput()
+        }
+
+        async generateResponse(userMessage) {
+          const agent = AGENTS[this.currentAgent]
+          const provider = PROVIDERS[this.currentProvider]
+
+          const result = await this.bridge.send("storage.get", { key: provider.apiKeyKey })
+          const apiKey = result
+
+          if (!apiKey) {
+            return `Current agent: ${agent.description}\n\nTo use ${provider.name} AI responses, set an API key:\n\`\`\`!export ${provider.apiKeyKey.toUpperCase()}=your_key\`\`\`\n\nFor now, I can help with terminal commands using \`!\` prefix.`
+          }
+
+          const customUrl = await this.bridge.send("storage.get", { key: provider.apiUrlKey })
+          const apiUrl = customUrl || provider.apiUrl
+
+          // Build conversation history
+          const messages = [
+            { role: "system", content: agent.prompt },
+            ...this.messages.slice(-10).map((msg) => ({
+              role: msg.role,
+              content: typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content),
+            })),
+            { role: "user", content: userMessage },
+          ]
+
+          // Loop to handle tool calls
+          let maxIterations = 10
+          for (let i = 0; i < maxIterations; i++) {
+            const requestBody = {
+              model: this.currentModel,
+              messages: messages,
+              tools: TOOLS,
+              tool_choice: "auto",
+            }
+
+            console.log("Sending request to", provider.name, "with model:", this.currentModel)
+
+            const response = await fetch(apiUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${apiKey}`,
+              },
+              body: JSON.stringify(requestBody),
+            })
+
+            if (!response.ok) {
+              const errorText = await response.text()
+              throw new Error(`API error: ${response.status} - ${errorText}`)
+            }
+
+            const data = await response.json()
+            console.log("API response:", JSON.stringify(data, null, 2))
+
+            const choice = data.choices?.[0]
+            if (!choice) {
+              throw new Error("No choices in response")
+            }
+
+            const assistantMessage = choice.message
+            if (!assistantMessage) {
+              throw new Error("No message in response")
+            }
+
+            // Check if model wants to call tools
+            const toolCalls = assistantMessage.tool_calls || choice.finish_reason === "tool_calls"
+
+            if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
+              console.log("Tool calls detected:", assistantMessage.tool_calls.length)
+
+              // Add assistant message with tool calls to history
+              messages.push({
+                role: "assistant",
+                content: assistantMessage.content || "",
+                tool_calls: assistantMessage.tool_calls,
+              })
+
+              // Execute each tool call
+              for (const toolCall of assistantMessage.tool_calls) {
+                const toolName = toolCall.function.name
+                let toolArgs = {}
+
+                try {
+                  toolArgs = JSON.parse(toolCall.function.arguments)
+                } catch (e) {
+                  console.error("Failed to parse tool arguments:", e)
+                  toolArgs = {}
+                }
+
+                console.log("Executing tool:", toolName, "with args:", toolArgs)
+
+                // Show tool call to user
+                this.hideTypingIndicator()
+                this.addMessage("assistant", `🔧 Calling ${toolName}(${JSON.stringify(toolArgs)})...`, "tool")
+                this.showTypingIndicator()
+
+                // Execute tool via bridge
+                let toolResult
+                try {
+                  toolResult = await this.bridge.send("tool.execute", {
+                    tool: toolName,
+                    params: toolArgs,
+                    sessionID: "session_" + Date.now(),
+                  })
+                  console.log("Tool result:", toolResult)
+                } catch (e) {
+                  console.error("Tool error:", e)
+                  toolResult = `Error: ${e.message}`
+                }
+
+                // Add tool result to messages
+                messages.push({
+                  role: "tool",
+                  tool_call_id: toolCall.id,
+                  name: toolName,
+                  content: typeof toolResult === "string" ? toolResult : JSON.stringify(toolResult),
+                })
+              }
+              // Continue loop to get next response
+            } else {
+              // No tool calls, return final content
+              console.log("No tool calls, returning content")
+              return assistantMessage.content || "No response generated."
+            }
+          }
+
+          return "Maximum iterations reached. Please try a simpler request."
+        }
+
+        showTypingIndicator() {
+          const indicator = document.createElement("div")
+          indicator.className = "message assistant"
+          indicator.innerHTML = `
+            <div class="message-content">
+              <div class="loading">
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+              </div>
+            </div>
+          `
+          this.chatContent.appendChild(indicator)
+          this.scrollToBottom()
+          return indicator
+        }
+
+        hideTypingIndicator() {
+          const indicator = this.chatContent.querySelector(".loading")
+          if (indicator) {
+            indicator.parentElement.parentElement.remove()
+          }
+        }
+
+        addMessage(role, content, type = "normal") {
+          const message = {
+            role,
+            content,
+            type,
+            time: Date.now(),
+            agent: this.currentAgent,
+            provider: this.currentProvider,
+            model: this.currentModel,
+          }
+          this.messages.push(message)
+
+          const messageEl = document.createElement("div")
+          messageEl.className = `message ${role}`
+          if (type !== "normal") {
+            messageEl.classList.add(`message-${type}`)
+          }
+
+          const contentEl = document.createElement("div")
+          contentEl.className = "message-content"
+          contentEl.innerHTML = this.formatMessage(content)
+
+          messageEl.appendChild(contentEl)
+          this.chatContent.appendChild(messageEl)
+
+          this.scrollToBottom()
+        }
+
+        formatMessage(content) {
+          if (content.includes("tool:")) {
+            return this.formatToolCalls(content)
+          }
+
+          // Escape HTML first for security
+          let formatted = this.escapeHtml(content)
+
+          // Process code blocks first (```lang\ncode```)
+          formatted = formatted.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
+            const langLabel = lang ? `<div class="code-lang">${lang}</div>` : ""
+            return `<div class="code-block">${langLabel}<pre><code class="language-${lang || "text"}">${code.trim()}</code></pre></div>`
+          })
+
+          // Process inline code (`code`)
+          formatted = formatted.replace(/`([^`]+)`/g, "<code>$1</code>")
+
+          // Process headers
+          formatted = formatted.replace(/^### (.+)$/gm, "<h3>$1</h3>")
+          formatted = formatted.replace(/^## (.+)$/gm, "<h2>$1</h2>")
+          formatted = formatted.replace(/^# (.+)$/gm, "<h1>$1</h1>")
+
+          // Process bold and italic
+          formatted = formatted.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>")
+          formatted = formatted.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          formatted = formatted.replace(/\*([^*]+)\*/g, "<em>$1</em>")
+          formatted = formatted.replace(/___([^_]+)___/g, "<strong><em>$1</em></strong>")
+          formatted = formatted.replace(/__([^_]+)__/g, "<strong>$1</strong>")
+          formatted = formatted.replace(/_([^_]+)_/g, "<em>$1</em>")
+
+          // Process links [text](url)
+          formatted = formatted.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+
+          // Process unordered lists
+          formatted = formatted.replace(/^[\-\*] (.+)$/gm, "<li>$1</li>")
+          formatted = formatted.replace(/(<li>.*<\/li>\n?)+/g, "<ul>$&</ul>")
+
+          // Process ordered lists
+          formatted = formatted.replace(/^\d+\. (.+)$/gm, "<li>$1</li>")
+
+          // Process blockquotes
+          formatted = formatted.replace(/^&gt; (.+)$/gm, "<blockquote>$1</blockquote>")
+
+          // Process horizontal rules
+          formatted = formatted.replace(/^---$/gm, "<hr>")
+
+          // Process newlines (but not in code blocks)
+          formatted = formatted.replace(/\n\n/g, "</p><p>")
+          formatted = formatted.replace(/\n/g, "<br>")
+
+          // Wrap in paragraph if not already wrapped
+          if (!formatted.startsWith("<")) {
+            formatted = `<p>${formatted}</p>`
+          }
+
+          return formatted
+        }
+
+        formatToolCalls(content) {
+          const toolCallRegex = /tool:\s*(\w+)(?:\((.*?)\))?/g
+          let formatted = content
+          let match
+
+          const toolCalls = []
+
+          while ((match = toolCallRegex.exec(content)) !== null) {
+            toolCalls.push({
+              tool: match[1],
+              args: match[2] || "",
+            })
+          }
+
+          if (toolCalls.length > 0) {
+            let html = ""
+            toolCalls.forEach((call) => {
+              html += `<div class="tool-call">
+                <div class="tool-call-name">${this.escapeHtml(call.tool)}</div>
+                <div class="tool-call-result">${this.escapeHtml(call.args)}</div>
+              </div>`
+            })
+
+            const remaining = content.replace(toolCallRegex, "")
+            if (remaining) {
+              html += this.formatMessage(remaining)
+            }
+
+            return html
+          }
+
+          return this.formatMessage(content)
+        }
+
+        escapeHtml(text) {
+          const div = document.createElement("div")
+          div.textContent = text
+          return div.innerHTML
+        }
+
+        scrollToBottom() {
+          this.chatContainer.scrollTop = this.chatContainer.scrollHeight
+        }
+      }
+
+      // Initialize the assistant when the page loads
+      window.addEventListener("DOMContentLoaded", () => {
+        // Listen for bridge ready event
+        window.addEventListener("bridgeReady", () => {
+          if (!window.assistant) {
+            window.assistant = new Assistant()
+          }
+        })
+
+        // Also listen for window message as fallback
+        window.addEventListener("message", (event) => {
+          if (event.data && event.data.type === "bridge-ready" && !window.assistant) {
+            window.assistant = new Assistant()
+          }
+        })
+
+        // Fallback: initialize after timeout if bridge doesn't become available
+        setTimeout(() => {
+          if (!window.assistant) {
+            window.assistant = new Assistant()
+          }
+        }, 500)
+      })
+    </script>
+  </body>
+</html>

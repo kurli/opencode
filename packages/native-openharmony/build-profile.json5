@@ -1,0 +1,43 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/Users/applre/.ohos/config/default_native-openharmony_-fi3FJLpQTbL4TC8qHW05EAS1xDeKi5WBFTcnFZM8hE=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B9FCAD34045085810A89E982F662E441BCF4FFDA6173713407CC5200B928EB567BC82D85EF66B74",
+          "profile": "/Users/applre/.ohos/config/default_native-openharmony_-fi3FJLpQTbL4TC8qHW05EAS1xDeKi5WBFTcnFZM8hE=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/applre/.ohos/config/default_native-openharmony_-fi3FJLpQTbL4TC8qHW05EAS1xDeKi5WBFTcnFZM8hE=.p12",
+          "storePassword": "0000001B71213A20E7182FC64E16888C22ACACCE8F038EADFB8B524F51388BA9F0E045ED2ED7A682DDCAE3"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "runtimeOS": "HarmonyOS",
+        "compatibleSdkVersion": "6.0.1(21)",
+        "arkTSVersion": "1.0",
+        "targetSdkVersion": "6.0.2(22)"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry"
+    }
+  ]
+}

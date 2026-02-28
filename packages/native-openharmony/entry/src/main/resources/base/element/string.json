@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "OpenCode"
+    },
+    {
+      "name": "module_desc",
+      "value": "OpenCode AI Assistant for OpenHarmony"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "OpenCode AI Assistant"
+    },
+    {
+      "name": "EntryAbility",
+      "value": "OpenCode"
+    },
+    {
+      "name": "permission_internet_reason",
+      "value": "Required for AI assistant functionality and web communication"
+    },
+    {
+      "name": "permission_file_reason",
+      "value": "Required for file management and project operations"
+    }
+  ]
+}

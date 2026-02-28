@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="OpenCode AI Assistant for OpenHarmony" />
+    <title>OpenCode - AI Assistant</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #111827;
+        color: white;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Oxygen,
+          Ubuntu,
+          Cantarell,
+          "Open Sans",
+          "Helvetica Neue",
+          sans-serif;
+      }
+      .loading {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-size: 18px;
+      }
+      .logo {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 16px;
+      }
+      .status {
+        font-size: 16px;
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="loading">
+        <div class="logo">OpenCode AI Assistant</div>
+        <div class="status">Loading OpenHarmony integration...</div>
+      </div>
+    </div>
+    <script>
+      // Simple test script to verify loading
+      console.log("OpenCode for OpenHarmony loaded")
+
+      // Test if we're in a WebView
+      const isInWebView = typeof window.OHOSBridge !== "undefined"
+      console.log("Is in WebView:", isInWebView)
+
+      // Update status after 2 seconds
+      setTimeout(() => {
+        const statusElement = document.querySelector(".status")
+        if (statusElement) {
+          statusElement.textContent = isInWebView ? "OpenHarmony WebView detected!" : "Running in browser (mock bridge)"
+        }
+      }, 2000)
+    </script>
+  </body>
+</html>

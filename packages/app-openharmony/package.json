@@ -1,0 +1,25 @@
+{
+  "name": "@opencode-ai/app-openharmony",
+  "version": "1.0.0",
+  "description": "OpenCode AI Assistant for OpenHarmony",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsgo --noEmit",
+    "dev": "vite dev --host 0.0.0.0",
+    "build": "vite build",
+    "serve": "vite preview",
+    "test": "echo 'OpenHarmony tests coming soon'"
+  },
+  "dependencies": {
+    "solid-js": "^1.9.10",
+    "@solid-primitives/i18n": "^2.2.1",
+    "@solid-primitives/storage": "^4.3.3",
+    "@solidjs/meta": "^0.29.4",
+    "@solidjs/router": "^0.15.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^5.1.4",
+    "vite-plugin-solid": "^2.11.10"
+  }
+}

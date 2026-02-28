@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenCode Test - OpenHarmony</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        background-color: #111827;
+        color: white;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.6;
+      }
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+      }
+      .test-section {
+        margin: 20px 0;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .test-button {
+        background: #317afd;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        margin: 5px;
+        font-size: 16px;
+      }
+      .test-button:hover {
+        background: #2563eb;
+      }
+      .result {
+        margin-top: 15px;
+        padding: 10px;
+        background: #1e293b;
+        border-radius: 4px;
+        font-family: monospace;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .status {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 4px;
+      }
+      .success {
+        background: rgba(52, 211, 153, 0.2);
+        border: 1px solid rgba(52, 211, 153, 0.5);
+      }
+      .error {
+        background: rgba(239, 68, 68, 0.2);
+        border: 1px solid rgba(239, 68, 68, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>OpenCode for OpenHarmony - Test</h1>
+        <p>Testing web app functionality for OpenHarmony deployment</p>
+      </div>
+
+      <div class="test-section">
+        <h2>OpenHarmony Bridge Test</h2>
+        <p>Testing communication between web and native layers:</p>
+
+        <button class="test-button" onclick="testBridge()">Test Bridge Connection</button>
+        <button class="test-button" onclick="testTerminal()">Test Terminal</button>
+        <button class="test-button" onclick="testFilesystem()">Test File System</button>
+        <button class="test-button" onclick="testStorage()">Test Storage</button>
+
+        <div id="result" class="result" style="display: none"></div>
+      </div>
+
+      <div class="test-section">
+        <h2>Environment Information</h2>
+        <div id="env-info"></div>
+      </div>
+
+      <div class="test-section">
+        <h2>Device Capabilities</h2>
+        <div id="capabilities"></div>
+      </div>
+    </div>
+
+    <script>
+      console.log("OpenCode Test Page Loaded")
+
+      // Bridge implementation
+      class MockBridge {
+        constructor() {
+          this.isNative = typeof window.OHOSBridge !== "undefined"
+          console.log("Bridge initialized, native:", this.isNative)
+        }
+
+        async sendMessage(method, params = {}) {
+          if (this.isNative) {
+            return this.sendNativeMessage(method, params)
+          } else {
+            return this.sendMockMessage(method, params)
+          }
+        }
+
+        async sendNativeMessage(method, params) {
+          const message = {
+            id: this.generateId(),
+            method,
+            params,
+          }
+
+          return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+              reject(new Error("Bridge timeout"))
+            }, 5000)
+
+            const handleResponse = (event) => {
+              if (event.data.id === message.id) {
+                clearTimeout(timeout)
+                window.removeEventListener("message", handleResponse)
+                if (event.data.error) {
+                  reject(new Error(event.data.error))
+                } else {
+                  resolve(event.data.result)
+                }
+              }
+            }
+
+            window.addEventListener("message", handleResponse)
+            window.OHOSBridge.postMessage(JSON.stringify(message))
+          })
+        }
+
+        async sendMockMessage(method, params) {
+          console.log("Mock bridge call:", method, params)
+
+          // Simulate delay
+          await new Promise((resolve) => setTimeout(resolve, 500))
+
+          switch (method) {
+            case "terminal.execute":
+              return `Mock output: ${params.command || "no command"}`
+            case "file.read":
+              return `Mock content: ${params.path || "no path"}`
+            case "file.write":
+              return { success: true }
+            case "storage.get":
+              return null
+            case "storage.set":
+              return { success: true }
+            default:
+              throw new Error(`Unknown method: ${method}`)
+          }
+        }
+
+        generateId() {
+          return `test_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        }
+      }
+
+      // Initialize bridge
+      const bridge = new MockBridge()
+
+      // Test functions
+      async function testBridge() {
+        showResult("Testing bridge connection...", "info")
+        try {
+          const result = await bridge.sendMessage("terminal.execute", { command: 'echo "OpenCode Bridge Test"' })
+          showResult(`Bridge test successful: ${result}`, "success")
+        } catch (error) {
+          showResult(`Bridge test failed: ${error.message}`, "error")
+        }
+      }
+
+      async function testTerminal() {
+        showResult("Testing terminal...", "info")
+        try {
+          const result = await bridge.sendMessage("terminal.execute", { command: "whoami && pwd && date" })
+          showResult(`Terminal test result:\n${result}`, "success")
+        } catch (error) {
+          showResult(`Terminal test failed: ${error.message}`, "error")
+        }
+      }
+
+      async function testFilesystem() {
+        showResult("Testing file system...", "info")
+        try {
+          const listResult = await bridge.sendMessage("file.list", { path: "." })
+          const writeResult = await bridge.sendMessage("file.write", {
+            path: "test.txt",
+            content: "OpenCode for OpenHarmony test file",
+          })
+          const readResult = await bridge.sendMessage("file.read", { path: "test.txt" })
+
+          showResult(
+            `File system test:\n` +
+              `Directory listing: ${JSON.stringify(listResult)}\n` +
+              `Write result: ${JSON.stringify(writeResult)}\n` +
+              `Read result: ${readResult}`,
+            "success",
+          )
+        } catch (error) {
+          showResult(`File system test failed: ${error.message}`, "error")
+        }
+      }
+
+      async function testStorage() {
+        showResult("Testing storage...", "info")
+        try {
+          const key = "opencode_test_key"
+          const value = "OpenCode for OpenHarmony test value"
+
+          await bridge.sendMessage("storage.set", { key, value })
+          const result = await bridge.sendMessage("storage.get", { key })
+
+          showResult(
+            `Storage test:\n` + `Set: ${key} = ${value}\n` + `Get: ${key} = ${result}`,
+            result === value ? "success" : "error",
+          )
+        } catch (error) {
+          showResult(`Storage test failed: ${error.message}`, "error")
+        }
+      }
+
+      function showResult(message, type = "info") {
+        const resultDiv = document.getElementById("result")
+        resultDiv.textContent = message
+        resultDiv.style.display = "block"
+        resultDiv.className = `result status ${type}`
+
+        console.log("Test result:", message, type)
+      }
+
+      function updateEnvironmentInfo() {
+        const envInfo = document.getElementById("env-info")
+        const capabilities = document.getElementById("capabilities")
+
+        // Environment info
+        envInfo.innerHTML = `
+        <p><strong>User Agent:</strong> ${navigator.userAgent}</p>
+        <p><strong>Language:</strong> ${navigator.language}</p>
+        <p><strong>Platform:</strong> ${navigator.platform}</p>
+        <p><strong>Online:</strong> ${navigator.onLine ? "Yes" : "No"}</p>
+        <p><strong>Touch Support:</strong> ${"ontouchstart" in window ? "Yes" : "No"}</p>
+      `
+
+        // Capabilities
+        capabilities.innerHTML = `
+        <p><strong>LocalStorage:</strong> ${typeof Storage !== "undefined" ? "Available" : "Not Available"}</p>
+        <p><strong>SessionStorage:</strong> ${typeof sessionStorage !== "undefined" ? "Available" : "Not Available"}</p>
+        <p><strong>WebSocket:</strong> ${typeof WebSocket !== "undefined" ? "Available" : "Not Available"}</p>
+        <p><strong>Fetch API:</strong> ${typeof fetch !== "undefined" ? "Available" : "Not Available"}</p>
+        <p><strong>OpenHarmony Bridge:</strong> ${typeof window.OHOSBridge !== "undefined" ? "Connected" : "Mock Mode"}</p>
+      `
+      }
+
+      // Initialize environment info
+      updateEnvironmentInfo()
+
+      // Show initial status
+      showResult(
+        `OpenCode for OpenHarmony - Test Page Loaded\nBridge Mode: ${bridge.isNative ? "Native" : "Mock"}`,
+        "info",
+      )
+    </script>
+  </body>
+</html>
